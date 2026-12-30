@@ -8,7 +8,7 @@ pub struct HubClient {
 }
 
 impl HubClient {
-    pub fn new(base_ud: impl Into<string>) -> Self {
+    pub fn new(base_url: impl Into<String>) -> Self {
         Self {
             base_url: base_url.into().trim_end_matches('/').to_string(),
             http: Client::new(),
@@ -18,10 +18,14 @@ impl HubClient {
     async fn call_json<T: DeserializeOwned>(&self, call: HubCall) -> Result<T, reqwest::Error> {
         let (method, path) = call.method_and_path();
         let url = format!("{}{path}", self.base_url);
-        let rew = match method {
+        let req = match method {
             "GET" => self.http.get(url),
             "POST" => self.http.post(url),
             _ => unreachable!(),
+        };
+        let req = match &call {
+            HubCall::SendCommand(cmd) => req.json(cmd),
+            _ => req,
         };
         req.send().await?.error_for_status()?.json::<T>().await
     }
@@ -30,15 +34,19 @@ impl HubClient {
         self.call_json(HubCall::GetQueue).await
     }
 
-    pub async fn command(&self, cmd: Command) -> Result<(), reqwest::Error> {
-        let (method, path) = Hubcall:sendCommand(cmd).method_and_path();
+    pub async fn tasks(&self) -> Result<Vec<TaskItem>, reqwest::Error> {
+        self.call_json(HubCall::GetTasks).await
+    }
+
+    pub async fn command(&self, cmd: &Command) -> Result<(), reqwest::Error> {
+        let (method, path) = HubCall::SendCommand(cmd.clone()).method_and_path();
         let url = format!("{}{path}", self.base_url);
         self.http
             .request(method.parse().unwrap(), url)
-            .json(&cmd)
+            .json(cmd)
             .send()
             .await?
-            .error_for_status?;
+            .error_for_status()?;
         Ok(())
     }
 }

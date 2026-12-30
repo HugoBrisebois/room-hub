@@ -1,12 +1,3 @@
 pub mod hub_client;
 
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn it_works() {
-        let result = add(2, 2);
-        assert_eq!(result, 4);
-    }
-}
+pub use hub_client::{HubClient, parse_ws_event};
