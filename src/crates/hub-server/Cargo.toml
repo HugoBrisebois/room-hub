@@ -5,8 +5,10 @@ edition = "2024"
 
 [dependencies]
 protocol = { path = "../protocol" }
-tokio = { workspace = true }
+axum = { version = "0.8", features = ["ws", "json"] }
 serde = { workspace = true }
 serde_json = { workspace = true }
-axum = { version = "0.8", features = ["ws", "json"] }
 sqlx = { version = "0.8", features = ["runtime-tokio", "sqlite"] }
+tokio = { workspace = true }
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
