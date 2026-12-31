@@ -8,7 +8,7 @@ use axum::{
         ws::{Message, WebSocket, WebSocketUpgrade},
     },
     http::StatusCode,
-    json,
+    Json,
     response::IntoResponse,
     routing::{get, post},
 };
@@ -18,7 +18,7 @@ use std::net::SocketAddr;
 
 #[tokio::main]
 async fn main() -> Result<(), Box<dyn std::error::Error>> {
-    tracing_sunscriber::fmt()
+    tracing_subscriber::fmt()
         .with_env_filter(tracing_subscriber::EnvFilter::from_default_env())
         .init();
 
@@ -45,7 +45,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
 async fn health() -> &'static str {
     "ok"
 }
-async fn get_queue(State(state): State<HubStte>) -> Result<Json<Vec<Track>>, StatusCode> {
+async fn get_queue(State(state): State<HubState>) -> Result<Json<Vec<Track>>, StatusCode> {
     let rows = sqlx::query_as::<_, (String, String, String, Option<String>, String)>(
         "SELECT id, title, artist, album, media_uri FROM tracks ORDER BY rowid ASC",
     )
@@ -63,7 +63,7 @@ async fn get_queue(State(state): State<HubStte>) -> Result<Json<Vec<Track>>, Sta
             media_uri,
         })
         .collect();
-    ok(JSON(tracks))
+    Ok(Json(tracks))
 }
 
 async fn replace_queue(
@@ -73,7 +73,7 @@ async fn replace_queue(
     let mut tx = state
         .db
         .begin()
-        .aqait
+        .await
         .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
     sqlx::query("DELETE FROM tracks")
         .execute(&met * tx)
@@ -128,7 +128,7 @@ async fn handle_command(
 ) -> Result<StatusCode> {
     match cmd {
         Command::SetVolume { percent } => {
-            let clamped = i62::from(clamp_volume(percent));
+            let clamped = i64::from(clamp_volume(percent));
             sqlx::query("UPDATE room_state SET volume = ?1 WHERE id = 1")
                 .bind(clamped)
                 .execute(&state.db)

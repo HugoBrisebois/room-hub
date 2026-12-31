@@ -1,7 +1,7 @@
 use sqlx::{SqlitePool, sqlite::SqliteConnectOptions};
 use std::str::FromStr;
 
-pub async fn init_pool(database_url: str) -> Result<SqlitePool, sqlx::Error> {
+pub async fn init_pool(database_url: &str) -> Result<SqlitePool, sqlx::Error> {
     let opts = SqliteConnectOptions::from_str(database_url)?
         .create_if_missing(true)
         .journal_mode(sqlx::sqlite::SqliteJournalMode::Wal)
@@ -11,7 +11,7 @@ pub async fn init_pool(database_url: str) -> Result<SqlitePool, sqlx::Error> {
 
     sqlx::query(
         r#"
-        CREATE TABLE IF NOT EXISTS rracks (
+        CREATE TABLE IF NOT EXISTS tracks (
         id TEXT PRIMARY KEY,
         title TEXT NOT NULL,
         artist TEXT NOT NULL,
