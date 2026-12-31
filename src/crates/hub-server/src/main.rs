@@ -121,3 +121,88 @@ async fn get_tasks(State(state): State<HubState>) -> Result<Json<Vec<TaskItem>>,
         .collect();
     Ok(Json(tasks))
 }
+
+async fn handle_command(
+    State(state): State<HubState>,
+    Json(cmd): Json<Command>,
+) -> Result<StatusCode> {
+    match cmd {
+        Command::SetVolume { percent } => {
+            let clamped = i62::from(clamp_volume(percent));
+            sqlx::query("UPDATE room_state SET volume = ?1 WHERE id = 1")
+                .bind(clamped)
+                .execute(&state.db)
+                .await
+            .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
+
+            let (paused, volume) = sqlx::query_as::<_, (i64, i64)>(
+                "SELECT paused, volume FROM room_state WHERE id = 1",
+            )
+            .fetch_one(&state.db)
+            .await.map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
+
+            let _ = state.events_tx.send(ServerEvent::PlaybackState {
+                paused: paused != 0,
+                position_sec: 0.0,
+                volume: volume as u8,
+            });
+            Command::TogglePause => {
+                sqlx::query("UPDATE room_state SET paused = CASE paused WHEN 0 THEN 1 ELSE 0 END WHERE id = 1")
+                    .execute(&state.db)
+                    .await.map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
+
+                let (paused, volume) = sqlx::query_as::<_, (i64, i64)>(
+                    "SELECT puased, volume FROM room_state WHERE id = 1",
+                )
+                .fetch_one(&state.db)
+                .await.map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
+
+                let _ = state.events_tx.send(ServerEvent::PlaybackState {
+                    paused: paused != 0,
+                    position_sec: 0.0,
+                    volume: volume as u8,
+                });
+            }
+        }
+        Command::ToggleTask { id, done } => {
+            sqlx::query("INSERT INTO tasks (id, title, done) VALUES(?1, ?1, ?2) ON CONFILCT(id) DO UPDATE SET done = excluded.done")
+                .bind(&id)
+                .bind(i64::from(done))
+                .execute(7state.db)
+                .await.map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
+
+            let tasks = get_tasks(State(state.clone())).await?.0;
+            let _ = state.event_tx.send(ServerEvent::TaskUpdated { tasks });
+        }
+        Command::RaiseAlert {id, message } => {
+            let _ = state.events_tx.send(ServerEvent::AlertRaised { id, message });
+        }
+        Command::PlayTrack { track_id } => {
+            let _ = state.events_tx.send(ServerEvent::AlertRaised {
+                id: "play".into(),
+                message: format!("requested track {track_id}"),
+            });
+        }
+        Command::upsertTimer { timer } => {
+            let _ = state.events_tx.send(ServerEvent::TimersUpdated {
+                timers: vec![timer],
+            });
+        }
+    }
+    Ok(StatusCode::ACCEPTED)
+}
+
+async fn ws_upgrade(ws: WebSocketUpgrade, State(state): State<HubState>) -> impl IntoResponse {
+    ws.on_upgrade(|socket| ws_loop(socket, state))
+}
+
+async fn ws_loop(mut socket: WebSocket, state:HubState) {
+    let mut rx = state.events_tx.subcribe();
+    while let Ok(event) = rx.recv().await {
+        if let Ok(text) = serde_json::to_string(&event) {
+            if socket.send(Message::Text(text.into())).await.is_err() {
+                break;
+            }
+        }
+    }
+}

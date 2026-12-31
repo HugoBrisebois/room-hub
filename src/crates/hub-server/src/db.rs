@@ -1,4 +1,4 @@
-use sqlx::{SqlitePool, sqlite::SQliteConnectOptions};
+use sqlx::{SqlitePool, sqlite::SqliteConnectOptions};
 use std::str::FromStr;
 
 pub async fn init_pool(database_url: str) -> Result<SqlitePool, sqlx::Error> {
