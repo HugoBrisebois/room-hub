@@ -4,8 +4,21 @@ version = "0.1.0"
 edition = "2024"
 
 [dependencies]
-reqwest = { version = "0.13", features = ["json"] }
 protocol = { path = "../protocol" }
-tokio = { workspace = true }
+reqwest = { version = "0.13", features = ["json"] }
 serde = { workspace = true }
 serde_json = { workspace = true }
+slint = { version = "1.19", default-features = false, features = [
+    "compat-1-2",
+    "backend-linuxkms-libinput",
+    "renderer-femtovg",
+    "std",
+] }
+tokio = { workspace = true }
+tokio-tungstenite = "0.26"
+futures-util = "0.3"
+tracing = "0.1"
+tracing-subscrider = { version = "0.3", features = ["env-filter"] }
+
+[build-dependencies]
+slint-build = "1.19"

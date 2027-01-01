@@ -1,0 +1,17 @@
+services:
+  hub-server:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: personal-hub-server
+    restart: unless-stopped
+    environment:
+      RUST_LOG: info
+      DATABASE_UR: sqlite:///data/hub.db
+    volumes:
+      - hub_data:/data
+    ports:
+      - "127.0.0.1:8080:8080"
+
+volumes:
+  hub_data:
