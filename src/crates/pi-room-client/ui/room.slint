@@ -1,0 +1,91 @@
+import { CheckBox } from "std-widgets.slint";
+export struct UiTask {
+    id: string,
+    title: string,
+    done: bool,
+}
+export component RoomWindow inherits Window {
+    title: "Personal Hub";
+    in property <string> now-playing: "Idle";
+    in property <string> artist: "";
+    in property <bool> paused: false;
+    in property <int> volume: 90;
+    in property <string> alert-banner: "";
+    in property <string> string-timer: "No timer";
+    in property <[UiTask]> tasks: [];
+
+    callback toggle-pause();
+    callback volume-changed(int);
+    callback toggle-task(string, bool);
+
+    VerticalLayout {
+        padding: 16px;
+        spacing: 12px;
+
+        if alert-banner != "": Rectangle {
+            background: #3b2f1e;
+            border-radius: 8px;
+            padding: 10px;
+            Text {
+                text: alert-banner;
+                color: #ffd27d;
+                wrap: word-wrap;
+            }
+
+            Text {
+                text: now-playing;
+                font-size: 24px;
+                color: #f4f4f5;
+            }
+
+            Text {
+                text: artist;
+                font-size: 16px;
+                color: #a1a1aa;
+            }
+
+            HorizontalLayout {
+                spacing: 12px;
+                Button {
+                    text: paused ? "Resume" : "Pause";
+                    clicked => { root.toggle-pause(); }
+                }
+
+                Button {
+                    text: "Vol -";
+                    clicked => { root.volume-changed(Math.max(0, volume - 5)); }
+                }
+
+                Button {
+                    text: "Vol +";
+                    clicked => { root.volume-changed(Math.min(100, volume + 5)); }
+                }
+
+                Text {
+                    text: "Vol: " + volume + "%";
+                    vertical-alignment: center;
+                    color: #e4e4e7;
+                }
+            }
+
+            Text {
+                text: "timer" + active-timer;
+                color: #93c5fd;
+            }
+
+            for t in tasks: HorizontalLayout {
+                spacing: 8px;
+                CheckBox {
+                    checked: t.done;
+                    toggled => { root.toggle-task(t.id, !t.done); }
+                }
+
+                Text {
+                    text: t.title;
+                    vertical-alignment: center;
+                    color: #e4e4e7;
+                }
+            }
+        }
+    }
+}
