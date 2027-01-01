@@ -1,8 +1,11 @@
 use hub_server::{build_router, db, state::HubState};
 use std::net::SocketAddr;
 
+mod startup_check;
+
 #[tokio::main]
 async fn main() -> Result<(), Box<dyn std::error::Error>> {
+    let hub_state = db_and_http_preflight_pass(&db_url)
     tracing_subscriber::fmt()
         .with_env_filter(tracing_subscriber::EnvFilter::from_default_env())
         .init();

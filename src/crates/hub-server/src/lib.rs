@@ -1,5 +1,6 @@
 pub mod db;
 pub mod state;
+pub mod test;
 
 use axum::{
     Json, Router,
