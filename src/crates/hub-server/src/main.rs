@@ -10,7 +10,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let db_url =
         std::env::var("DATABASE_URL").unwrap_or_else(|_| "sqlite:///data/hub.db".to_string());
     let pool = db::init_pool(&db_url).await?;
-    let app = build_router(HubState::new(pool));
+    let _app = build_router(HubState::new(pool));
 
     let hub_state = run_preflight(&db_url).await?; // stops boot on any [Fail]
     let app = build_router(hub_state);
